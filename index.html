@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Canteen profit calculator</title>
+<meta name="theme-color" content="#14161a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#14161a; --surface:#1c1f25; --line:#2b2f38; --text:#eceef1; --muted:#8c93a0;
+  --gain:#6fd3ad; --loss:#f27d72; --accent:#8fb4ff;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'Manrope',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased}
+main{max-width:860px;margin:0 auto;padding:40px 20px 72px}
+h1{font-size:1.5rem;font-weight:700;margin:0 0 4px;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:0 0 32px;font-size:.95rem}
+
+/* result */
+.result{margin-bottom:12px}
+.result .label{color:var(--muted);font-size:.9rem}
+.result .big{font-size:clamp(2.6rem,9vw,4rem);font-weight:700;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
+.pos{color:var(--gain)} .neg{color:var(--loss)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:20px 0 36px}
+.stat{background:var(--surface);padding:16px 18px}
+.stat span{display:block;color:var(--muted);font-size:.82rem}
+.stat b{font-size:1.15rem;font-weight:600;font-variant-numeric:tabular-nums}
+
+/* items */
+.head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
+.head h2{font-size:1.05rem;margin:0;font-weight:600}
+.items{display:flex;flex-direction:column;gap:10px}
+.item{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+.fields{display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:12px;align-items:end}
+label{display:block;color:var(--muted);font-size:.78rem;margin-bottom:4px}
+input{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:10px 12px;font:inherit;font-size:1rem;font-variant-numeric:tabular-nums}
+input::placeholder{color:#5d6470}
+input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.del{background:none;border:1px solid transparent;color:var(--muted);border-radius:9px;width:40px;height:40px;font-size:1.3rem;cursor:pointer}
+.del:hover{color:var(--loss);border-color:var(--line)}
+.line{display:flex;justify-content:space-between;gap:12px;margin-top:14px;font-size:.92rem;flex-wrap:wrap}
+.line .muted{color:var(--muted)}
+.bar{height:6px;border-radius:3px;background:var(--gain);margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:#4a505c}
+.bar.loss{background:var(--loss)} .bar.loss i{width:0!important}
+.bar-note{display:flex;gap:14px;color:var(--muted);font-size:.75rem;margin-top:6px}
+
+.actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.btn{background:var(--text);color:var(--bg);border:0;border-radius:10px;padding:11px 18px;font:inherit;font-weight:600;cursor:pointer}
+.btn.ghost{background:none;color:var(--muted);border:1px solid var(--line);font-weight:500}
+.btn.ghost:hover{color:var(--text)}
+.other{margin-top:28px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;gap:16px;align-items:end;flex-wrap:wrap}
+.other div{flex:1;min-width:200px}
+.other p{margin:0;color:var(--muted);font-size:.85rem;flex:2;min-width:220px}
+.empty{color:var(--muted);text-align:center;padding:28px;border:1px dashed var(--line);border-radius:14px}
+
+.fields>*{min-width:0}
+.foot{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-top:32px;color:var(--muted);font-size:.82rem}
+.foot .sp{flex:1}
+.link{background:none;border:0;color:var(--muted);font:inherit;text-decoration:underline;cursor:pointer;padding:6px 0}
+.link:hover{color:var(--text)}
+@media (max-width:640px){
+  main{padding:24px 14px 48px}
+  .fields{grid-template-columns:1fr 1fr 1fr}
+  .fields .name{grid-column:1/-1}
+  .fields .delwrap{grid-column:1/-1;justify-self:end;order:5}
+  .del{width:auto;padding:0 14px;font-size:.85rem;height:36px}
+  .del::after{content:' Remove'}
+  .stats{grid-template-columns:1fr}
+  .stat{display:flex;justify-content:space-between;align-items:baseline;padding:12px 16px}
+  .stat span{display:inline}
+}
+@media (max-width:400px){
+  .fields{grid-template-columns:1fr 1fr;gap:10px}
+  .fields .delwrap{grid-column:auto;order:0;justify-self:end;align-self:end}
+  .item{padding:14px 12px}
+  .line{flex-direction:column;gap:2px}
+  .other div{min-width:100%}
+  .foot .sp{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Canteen profit calculator</h1>
+  <p class="sub">Enter what you pay at the store and what the canteen pays you. Income updates as you type.</p>
+
+  <div class="result">
+    <div class="label">Your income</div>
+    <div class="big" id="income">₹0</div>
+  </div>
+  <div class="stats">
+    <div class="stat"><span>Spent buying</span><b id="spent">₹0</b></div>
+    <div class="stat"><span>Sold to canteen</span><b id="sales">₹0</b></div>
+    <div class="stat"><span>Profit margin</span><b id="margin">0%</b></div>
+  </div>
+
+  <div class="head"><h2>Items</h2></div>
+  <div class="items" id="items"></div>
+  <div class="actions">
+    <button class="btn" id="add" type="button">Add item</button>
+    <button class="btn ghost" id="clear" type="button">Clear all</button>
+  </div>
+
+  <div class="other">
+    <div>
+      <label for="other">Other costs (₹)</label>
+      <input id="other" type="number" inputmode="decimal" min="0" step="any" placeholder="0">
+    </div>
+    <p>Travel, bags, helper pay or anything else you spent. It is taken off your income.</p>
+  </div>
+
+  <footer class="foot">
+    <span id="status">Saved on this device</span>
+    <span class="sp"></span>
+    <button class="link" id="export" type="button">Download backup</button>
+    <button class="link" id="import" type="button">Restore backup</button>
+    <input id="file" type="file" accept="application/json,.json" hidden>
+  </footer>
+</main>
+
+<script>
+(function(){
+  var KEY='canteen-profit-v1';
+  var state={items:[],other:0,nid:1};
+  function load(){
+    try{
+      var raw=localStorage.getItem(KEY);
+      if(!raw)return false;
+      var s=JSON.parse(raw);
+      if(s&&Array.isArray(s.items)){
+        state={items:s.items,other:num(s.other),nid:s.nid||(s.items.reduce(function(m,x){return Math.max(m,x.id||0);},0)+1)};
+        return true;
+      }
+    }catch(e){}
+    return false;
+  }
+  if(!load()){seed();}
+  function seed(){
+    state={items:[
+      {id:1,name:'Biscuit packets',qty:50,buy:8,sell:10},
+      {id:2,name:'Cold drinks',qty:40,buy:18,sell:22},
+      {id:3,name:'Chips',qty:60,buy:9,sell:10}
+    ],other:100,nid:4};
+  }
+  function setStatus(msg,bad){var st=document.getElementById('status');st.textContent=msg;st.style.color=bad?'var(--loss)':'';}
+  function save(){
+    try{localStorage.setItem(KEY,JSON.stringify(state));setStatus('Saved on this device');}
+    catch(e){setStatus('Can’t save in this browser, so changes will be lost when you close the page',true);}
+  }
+  function num(v){var n=parseFloat(v);return isFinite(n)?n:0;}
+  function money(n){
+    var neg=n<0,a=Math.abs(n);
+    return (neg?'−':'')+'₹'+a.toLocaleString('en-IN',{maximumFractionDigits:2});
+  }
+  function esc(t){return String(t).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
+
+  var box=document.getElementById('items');
+
+  function render(){
+    if(!state.items.length){box.innerHTML='<div class="empty">No items yet. Add your first item to see your profit.</div>';refresh();return;}
+    box.innerHTML=state.items.map(function(it){
+      var id=it.id;
+      return '<div class="item" data-id="'+id+'">'+
+        '<div class="fields">'+
+          '<div class="name"><label for="n'+id+'">Item</label><input id="n'+id+'" data-k="name" value="'+esc(it.name)+'" placeholder="e.g. Samosa"></div>'+
+          '<div><label for="q'+id+'">Quantity</label><input id="q'+id+'" data-k="qty" type="number" inputmode="decimal" min="0" step="any" value="'+(it.qty||'')+'" placeholder="0"></div>'+
+          '<div><label for="b'+id+'">Bought at (₹ each)</label><input id="b'+id+'" data-k="buy" type="number" inputmode="decimal" min="0" step="any" value="'+(it.buy||'')+'" placeholder="0"></div>'+
+          '<div><label for="s'+id+'">Sold at (₹ each)</label><input id="s'+id+'" data-k="sell" type="number" inputmode="decimal" min="0" step="any" value="'+(it.sell||'')+'" placeholder="0"></div>'+
+          '<div class="delwrap"><button class="del" type="button" data-del="'+id+'" aria-label="Remove item">×</button></div>'+
+        '</div>'+
+        '<div class="line"><span class="muted" data-r="each"></span><b data-r="total"></b></div>'+
+        '<div class="bar" data-r="bar"><i></i></div>'+
+        '<div class="bar-note"><span>Cost</span><span>Profit</span></div>'+
+      '</div>';
+    }).join('');
+    refresh();
+  }
+
+  function refresh(){
+    var spent=0,sales=0;
+    state.items.forEach(function(it){
+      var q=num(it.qty),b=num(it.buy),s=num(it.sell);
+      spent+=q*b;sales+=q*s;
+      var el=box.querySelector('[data-id="'+it.id+'"]');
+      if(!el)return;
+      var each=s-b,tot=q*each,pct=b>0?(each/b*100):0;
+      var eachEl=el.querySelector('[data-r="each"]');
+      eachEl.textContent=(each>=0?'Gain ':'Loss ')+money(Math.abs(each))+' on each'+(b>0?' ('+(each<0?'−':'')+Math.abs(pct).toFixed(0)+'% on cost)':'');
+      var t=el.querySelector('[data-r="total"]');
+      t.textContent=money(tot);
+      t.className=tot<0?'neg':'pos';
+      var bar=el.querySelector('[data-r="bar"]');
+      var share=s>0?Math.min(b/s,1)*100:100;
+      bar.className='bar'+(each<0?' loss':'');
+      bar.firstChild.style.width=share+'%';
+    });
+    var other=num(state.other);
+    var income=sales-spent-other;
+    var inc=document.getElementById('income');
+    inc.textContent=money(income);
+    inc.className='big '+(income<0?'neg':'pos');
+    document.getElementById('spent').textContent=money(spent+other);
+    document.getElementById('sales').textContent=money(sales);
+    document.getElementById('margin').textContent=(sales>0?(income/sales*100).toFixed(1):'0')+'%';
+  }
+
+  box.addEventListener('input',function(e){
+    var inp=e.target.closest('input[data-k]');if(!inp)return;
+    var id=+inp.closest('.item').dataset.id;
+    var it=state.items.filter(function(x){return x.id===id;})[0];if(!it)return;
+    var k=inp.dataset.k;
+    it[k]=(k==='name')?inp.value:num(inp.value);
+    save();refresh();
+  });
+  box.addEventListener('click',function(e){
+    var d=e.target.closest('[data-del]');if(!d)return;
+    var id=+d.dataset.del;
+    state.items=state.items.filter(function(x){return x.id!==id;});
+    save();render();
+  });
+  document.getElementById('add').addEventListener('click',function(){
+    state.items.push({id:state.nid++,name:'',qty:0,buy:0,sell:0});
+    save();render();
+    var last=box.querySelector('.item:last-child input');if(last)last.focus();
+  });
+  document.getElementById('clear').addEventListener('click',function(){
+    if(!state.items.length)return;
+    var btn=this;
+    if(btn.dataset.sure){state.items=[];state.other=0;document.getElementById('other').value='';save();render();btn.textContent='Clear all';delete btn.dataset.sure;return;}
+    btn.dataset.sure='1';btn.textContent='Tap again to clear';
+    setTimeout(function(){btn.textContent='Clear all';delete btn.dataset.sure;},3000);
+  });
+  var other=document.getElementById('other');
+  other.value=state.other||'';
+  other.addEventListener('input',function(){state.other=num(other.value);save();refresh();});
+
+  window.addEventListener('storage',function(e){
+    if(e.key===KEY&&load()){other.value=state.other||'';render();}
+  });
+
+  document.getElementById('export').addEventListener('click',function(){
+    try{
+      var blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
+      var a=document.createElement('a');
+      a.href=URL.createObjectURL(blob);a.download='canteen-profit-backup.json';
+      document.body.appendChild(a);a.click();a.remove();
+      setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
+    }catch(e){setStatus('Couldn’t create the backup file',true);}
+  });
+  var file=document.getElementById('file');
+  document.getElementById('import').addEventListener('click',function(){file.click();});
+  file.addEventListener('change',function(){
+    var f=file.files[0];if(!f)return;
+    var r=new FileReader();
+    r.onload=function(){
+      try{
+        var d=JSON.parse(r.result);
+        if(!d||!Array.isArray(d.items))throw new Error('bad');
+        state={items:d.items.map(function(x,i){return{id:i+1,name:String(x.name||''),qty:num(x.qty),buy:num(x.buy),sell:num(x.sell)};}),other:num(d.other),nid:d.items.length+1};
+        other.value=state.other||'';save();render();
+      }catch(err){setStatus('That file isn’t a valid backup',true);}
+    };
+    r.readAsText(f);file.value='';
+  });
+
+  save();
+  render();
+})();
+</script>
+</body>
+</html>
